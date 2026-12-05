@@ -80,6 +80,7 @@ What breaks, why, and what to do instead.
 - `updated:` — the ISO date (`YYYY-MM-DD`) the entry was last verified.
 - `status:` — one of `active` (still true), `resolved` (the problem was fixed but the history is worth keeping), or `obsolete` (no longer applies).
 - `term:` — optional: the glossary term this entry hangs off, written exactly as the term's heading (including an area qualifier when the term is collision-split, e.g. `Customer (billing)`).
+- `enforced-by:` — optional: the test, lint, type, or runtime check that fails when this rule is broken, e.g. `` `src/billing/rounding.test.ts` ``. A rule a machine can enforce belongs in that check first; the entry then keeps only the *why* the check can't say, and `lore-guard` can trust the check instead of re-judging the diff by hand.
 
 **Date rule (applies to every write).** Any `updated:` value must come from a real, known current date — the system clock or a date the user gives you. Never fabricate or backdate it. When you don't know today's date, ask rather than guess. Every skill that writes or refreshes an entry follows this rule.
 
@@ -151,19 +152,21 @@ Example: on a company subscription, the company is the Customer; employee accoun
 
 ## Health check & adoption feedback
 
-`lore-check` is a **read-only** audit. It scores a lore base on seven dimensions — entry quality (the boundary test above), coverage, link health, freshness, retrievability, adoption, and language health — then hands fixes off to `lore-maintain` (cleanup), `lore-capture` (gaps), and `lore-ul` (vocabulary). It never mutates lore content itself; its one bookkeeping write is the heartbeat stamp below.
+`lore-check`, `lore-maintain`, and `lore-eval` run only when the user asks for them. They are periodic housekeeping, so they stay out of the always-on trigger list and spend no context during everyday work.
 
-**Heartbeat stamp.** After each run, `lore-check` writes today's date to `docs/lore/.lore-last-check` (one line, `YYYY-MM-DD`, gitignored like the feedback log). The SessionStart hook reads the stamp's age and suggests a re-check after ~30 days. The stamp is metadata about the check, not lore — writing it does not break lore-check's read-only contract.
+`lore-check` is a **read-only** audit. It scores a lore base on seven dimensions — entry quality (the boundary test above), coverage, link health, freshness, retrievability, adoption, and language health — then hands fixes off to `lore-maintain` (cleanup), `lore-capture` (gaps), and `lore-ul` (vocabulary). It never mutates lore content itself.
 
 **Adoption feedback log.** To measure whether surfaced lore actually gets used, the skills append events to `docs/lore/.lore-feedback.jsonl` — one JSON object per line, created on first use. It lives in the user's project and is **gitignored by default** (keeping it is the user's call; a skill that writes it may add `.lore-feedback.jsonl` to `docs/lore/.gitignore` if not already ignored).
 
-Event shape:
+Event shape — every event carries exactly these field names, so `lore-check` can aggregate them:
 
 ```json
 {"ts": "2026-06-30", "skill": "lore-consult", "entry": "payments/pitfalls.md#contractCalc rounding", "task": "add annual billing", "outcome": "surfaced", "note": ""}
 ```
 
-`note` is optional — a short free-text reason, most valuable on `ignored` / `declined` (was the entry wrong, irrelevant, or badly written?). It gives `lore-maintain` something concrete to act on when a low-adoption entry comes up for review.
+- Required: `ts` (ISO date), `skill` (the skill that wrote the event, e.g. `lore-guard`), `entry` (`<file>#<heading>`), `outcome`.
+- Optional: `task` (a few words naming the work), `note` (a short free-text reason, most valuable on `ignored` / `declined`: was the entry wrong, irrelevant, or badly written? It gives `lore-maintain` something concrete to act on).
+- The outcome field is always named `outcome`. Older logs may hold events written with `event` in its place or without `skill`; readers treat `event` as `outcome` and an absent `skill` as unknown.
 
 `outcome` is one of:
 

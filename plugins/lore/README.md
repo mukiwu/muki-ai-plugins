@@ -32,6 +32,7 @@ Each entry carries a one-line, greppable meta directly under its heading:
 - `code:` — the file path (and optional `→ symbol`) the entry points at.
 - `updated:` — ISO date the entry was last verified.
 - `status:` — `active` | `resolved` | `obsolete`.
+- `enforced-by:` — optional: the test, lint, or type check that fails when the rule breaks. Lore prefers a check over prose: when a machine can enforce the rule, the check comes first and the entry keeps only the *why*.
 
 ## The Eight Skills
 
@@ -39,22 +40,24 @@ Each entry carries a one-line, greppable meta directly under its heading:
 |-------|------------------|
 | **lore-init** | Scaffold `docs/lore/` for the first time — when a project has no lore yet, or you ask to initialize / bootstrap it. |
 | **lore-consult** | Read lore before acting — before planning a feature or fixing a bug, it surfaces the relevant rules, pitfalls, and API map, and flags entries that look stale. |
-| **lore-capture** | Record implicit knowledge — when you learn something the code can't reveal (a pitfall, an intentional behavior, an API quirk, a decision's *why*). |
+| **lore-capture** | Record implicit knowledge — when you learn something the code can't reveal (a pitfall, an intentional behavior, an API quirk, a decision's *why*). It writes a test or lint first when the rule can be enforced, records the rest, and then tells you what it wrote. |
 | **lore-guard** | Check a diff against recorded lore before commit / PR — maps changed files to entries via their `code:` links and reports any business rule or pitfall the change violates. |
-| **lore-maintain** | Clean up as lore grows — find stale, duplicate, or wrong entries, check that code links and the index still hold, and prune obsolete content. |
-| **lore-check** | Audit whether the lore is actually helping — a read-only health report across coverage, link health, freshness, entry quality, and adoption, then hands the fixes to lore-maintain / lore-capture. |
-| **lore-eval** | Measure whether lore actually catches mistakes — replays past violations (real commits or small synthetic diffs) against a blind lore-guard pass, reports the catch rate and false alarms per run, and hands the misses to lore-maintain. |
+| **lore-maintain** | *Manual.* Clean up as lore grows — find stale, duplicate, or wrong entries, check that code links and the index still hold, and prune obsolete content. |
+| **lore-check** | *Manual.* Audit whether the lore is actually helping — a read-only health report across coverage, link health, freshness, entry quality, and adoption, then hands the fixes to lore-maintain / lore-capture. |
+| **lore-eval** | *Manual.* Measure whether lore actually catches mistakes — replays past violations (real commits or small synthetic diffs) against a blind lore-guard pass, reports the catch rate and false alarms per run, and hands the misses to lore-maintain. |
 | **lore-ul** | Build and align the shared vocabulary — when a conversation hits a vague or overloaded term, when code names disagree with how you talk, or to bootstrap a glossary from scratch. Writes `docs/lore/glossary.md`, or defers to a root `CONTEXT.md` when the project already keeps its vocabulary there. |
+
+Skills marked *Manual* are periodic housekeeping: they run only when you call them, so they cost nothing during everyday work.
 
 ## The Loop
 
 The eight skills close a loop that keeps the lore alive instead of rotting like most docs:
 
-1. **capture** writes knowledge down as you learn it (the SessionStart hook nudges at the right moments).
+1. **capture** writes knowledge down as you learn it — as a check when a machine can enforce it, as an entry when it takes judgment (the SessionStart hook reminds the agent of the right moments).
 2. **consult** reads it back before the next feature or bug fix — so it actually shapes the work.
 3. **guard** re-checks the finished diff against it before commit — so recorded rules can't be silently broken.
 4. Both log whether each surfaced entry was **heeded, redundant, or ignored**.
-5. **check** aggregates that signal into a health report (a heartbeat nudge suggests one every ~30 days), and **maintain** acts on it — refreshing, rewriting, or retiring entries.
+5. **check** aggregates that signal into a health report whenever you ask for one, and **maintain** acts on it — refreshing, rewriting, or retiring entries.
 6. **ul** keeps the language itself in the loop: consult reads its terms into briefs, guard flags banned names from its `not:` lists, and check audits the glossary's health — so even the words stay self-correcting.
 
 Knowledge that keeps helping stays; knowledge that stops helping gets flagged and fixed. That is the self-correcting part.
@@ -111,15 +114,17 @@ Step 1 is the one that matters — skip it and Claude Code keeps serving the cac
 
 ## Maintenance Philosophy
 
+**Write first, report after.** Lore is plain text under git, so `lore-capture` records an entry and then tells you what it wrote; you can reword or drop it afterwards. Merging or replacing entries still asks first.
+
 **Mark over delete.** Hard-won knowledge keeps its lesson even after it stops being current, so outdated-but-once-true entries get marked `obsolete` rather than removed. Every destructive action (delete / archive / merge) requires your confirmation — the default is always "mark".
+
+**Checks over prose.** A test or lint runs on every change; an entry only helps when someone reads it. When a rule can be enforced by a machine, `lore-capture` writes the check first, and `lore-guard` treats the check's result as the verdict.
 
 ## Health Check
 
 `lore-check` answers a question the other skills don't: *is this lore actually helping?* It runs a read-only audit and reports per dimension — entry quality (does each still pass the boundary test?), coverage gaps, broken links, staleness, retrievability, and **adoption**. It never edits anything; it hands fixes to `lore-maintain` and `lore-capture`.
 
 Adoption is the real-use signal. When `lore-consult` or `lore-guard` surfaces an entry and when `lore-maintain` proposes an action, the outcome is logged (best-effort) to `docs/lore/.lore-feedback.jsonl` — `heeded`, `redundant`, or `ignored`, with an optional note saying why. Entries that get surfaced again and again but never heeded bubble up as review candidates. The log lives in your project and is gitignored by default.
-
-Each run also refreshes a gitignored `.lore-last-check` stamp; when it's more than ~30 days old, the SessionStart hook suggests a re-check, so the health loop keeps running without anyone remembering to.
 
 ## Eval
 

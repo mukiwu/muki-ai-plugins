@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
 # SessionStart hook for the lore plugin.
 #
-# In projects that already have a docs/lore/ base, injects a standing
-# instruction covering the four moments the agent should reach for lore:
-#   1. before work  -> lore-consult (read the relevant rules/pitfalls)
-#   2. during work  -> lore-capture (record business logic / 眉角 the user
-#      shares, or non-obvious root causes confirmed while debugging)
-#   3. before commit/PR -> lore-guard (check the diff against recorded lore)
-#   4. when words wobble -> lore-ul (align vague/colliding terms into the glossary)
-# It also carries a lightweight heartbeat: when the lore base has content
-# but lore-check hasn't run in >30 days (tracked via the gitignored
-# docs/lore/.lore-last-check stamp), it suggests a health check.
+# In projects that already have a docs/lore/ base, injects a short standing
+# note covering the moments the agent should reach for lore:
+#   1. before work      -> lore-consult
+#   2. during work      -> lore-capture
+#   3. before commit/PR -> lore-guard
+#   4. when words wobble -> lore-ul
+# Housekeeping skills (lore-check, lore-maintain, lore-eval) are manual-only
+# and are not mentioned here.
 #
 # Projects without docs/lore/ stay completely quiet.
 
@@ -27,53 +25,20 @@ else
   exit 0
 fi
 
-# The standing instruction. Keep it product-focused: business logic + 眉角,
-# never code structure (that fails lore's "could you recover it from code?" test).
-#
-# Written superpowers-style on purpose: a strong discrete directive (the 1%
-# rule) plus a rationalization (red-flag) table beats a polite suggestion.
-# This injection fires once per session (startup/clear/compact) and has to
-# carry the whole conversation, so the wording is a hammer, not a hint.
-message='<EXTREMELY_IMPORTANT>
-這個專案有 docs/lore/ 知識庫，記錄程式碼看不出來的隱性知識：商業規則、領域眉角、API 契約／陷阱、決策的 why。
+# The standing note. Written plainly on purpose: current models follow a calm
+# description of when to act, and loud all-caps rules make them over-trigger.
+message='這個專案有 docs/lore/，記錄讀程式碼推不回來的知識：商業規則、領域眉角、API 契約與陷阱、決策的原因
 
-規則（不可協商）：對話中只要有 1% 的可能剛剛出現了「讀現行 code 推不回來的知識」，你就必須停下來評估對應的 lore skill，不等使用者開口。使用者不會叫你記，知識說出口的當下就是唯一的記錄時機。
+- 規劃功能、修 bug、要動不熟的程式碼之前：用 `lore:lore-consult` 讀相關的規則與坑
+- 使用者說出規則、提醒要小心的地方、解釋當初為什麼這樣做、說這是刻意的，或你除錯時確認了不明顯的根因：用 `lore:lore-capture`。能寫成測試或 lint 的先寫成檢查，其餘記成 lore，寫完告訴使用者記了什麼
+- commit 或開 PR 之前：用 `lore:lore-guard` 拿 diff 對照已記錄的規則
+- 同一個詞指不同東西，或使用者的說法跟程式碼的命名對不上：用 `lore:lore-ul` 對齊詞彙。專案根目錄有 CONTEXT.md 時，它就是詞彙表
 
-四個時機與觸發訊號：
+判準：讀現行程式碼就推得回來的內容不是 lore，例如程式結構或某個函式做什麼'
 
-1. 動手前 → `lore:lore-consult`。規劃功能、修 bug、要動不熟的程式碼之前先跑，撈相關 rules 與 pitfalls；已知會動哪些檔案時，順手用 `code:` 反查。
-2. 對話中（最常漏的一個）→ `lore:lore-capture`。使用者說出這類句子就是訊號：「其實我們的規則是⋯」「這邊要小心⋯」「當初這樣做是因為⋯」「這不是 bug，是故意的」；或你在除錯中確認了非顯而易見的根因。判準：「讀現行 code 推得回來的就不是 lore」。
-3. commit / PR 前 → `lore:lore-guard`。用 diff 對照 lore 的 `code:` 連結，確認沒踩到已記錄的規則或 pitfall。
-4. 詞彙不對齊 → `lore:lore-ul`。訊號：同詞異義、使用者悄悄改掉你回覆裡的用詞、使用者反覆用 glossary 沒有的詞、code 命名跟使用者講法對不上。已有 glossary 時，對話與新程式碼的命名跟著它走（`not:` 列的是禁用詞）。專案根目錄若有 CONTEXT.md（或 CONTEXT-MAP.md），它就是正典詞彙表（`_Avoid_` 即禁用詞），lore 讀寫都以它為準、不另建 glossary.md。
-
-紅旗表——出現這些念頭代表你正在合理化，停：
-
-| 念頭 | 真相 |
-|------|------|
-| 這只是閒聊 | 閒聊裡的業務規則最容易流失，先評估 |
-| 等做完再記 | 做完就忘了，說出口的當下記錄成本最低 |
-| 這太小不值得記 | 判準是 code 推不推得回來，不是大小 |
-| 使用者沒叫我記 | 主動提案就是這套系統的設計，問一句要不要記 |
-| 我知道他在說什麼 | 懂意思不等於詞彙已對齊，glossary 要白紙黑字 |
-
-不要記的東西不變：程式結構、function 做什麼、任何讀 code 就有的內容。寫入永遠先問過使用者（aligned, never generated）。
-</EXTREMELY_IMPORTANT>'
-
-# Heartbeat: only when the base actually has area content (at least one file
-# below an area folder), so a freshly scaffolded empty base stays quiet.
-stamp="${LORE_DIR}/.lore-last-check"
+# Area content: at least one file below an area folder, so a freshly
+# scaffolded empty base stays quiet about the glossary gap below.
 has_area_content=$(find "$LORE_DIR" -mindepth 2 -name '*.md' -print 2>/dev/null | head -n 1)
-if [ -n "$has_area_content" ]; then
-  if [ ! -f "$stamp" ]; then
-    message="${message}
-
-（這包 lore 尚未跑過健康檢查——找個空檔建議使用者跑一次 \`lore:lore-check\`，看它有沒有真的在幫忙。）"
-  elif [ -n "$(find "$stamp" -mtime +30 -print 2>/dev/null)" ]; then
-    message="${message}
-
-（距離上次 \`lore:lore-check\` 已超過 30 天——找個空檔建議使用者再體檢一次。）"
-  fi
-fi
 
 # Glossary gap: glossary.md is created lazily by design (lore-ul, term by
 # term, never templated) — but "lazy to create" must not mean "lazy to
@@ -96,7 +61,7 @@ fi
 if [ -n "$has_area_content" ] && [ -z "$has_glossary" ]; then
   message="${message}
 
-（這包 lore 還沒有 glossary——詞彙沒對齊，之後 lore-guard 也沒東西可以核對用字。找個空檔用 \`lore:lore-ul\` 開始跟使用者對幾個關鍵詞。）"
+這包 lore 還沒有詞彙表。適合的時候，可以用 \`lore:lore-ul\` 跟使用者對齊幾個關鍵詞，lore-guard 之後才有用字可以核對"
 fi
 
 # JSON-escape (single C-level pass per substitution; avoids a char loop).

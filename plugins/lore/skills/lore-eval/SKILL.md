@@ -1,6 +1,7 @@
 ---
 name: lore-eval
 description: Use when asked whether lore actually catches the mistakes it records, after rewording entries or changing lore-guard, or when lore-check suggests measuring — replays past violations against a fresh lore-guard pass, scores which entries get caught, and hands the misses to lore-maintain. Read-only toward lore.
+disable-model-invocation: true
 ---
 
 # Lore Eval

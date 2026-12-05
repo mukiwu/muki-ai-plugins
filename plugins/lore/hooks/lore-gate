@@ -74,7 +74,7 @@ case "$MODE" in
     esac
 
     : > "${flag_dir}/${session_id}.reminded-consult"
-    emit '[Lore Gate] 準備動這個 session 第一次 Edit/Write/MultiEdit，專案有 docs/lore/。動手前先呼叫 lore:lore-consult，撈這塊相關的 business rules / pitfalls，避免撞已知的坑。（此提醒每個 session 只跳一次，不擋動作。）' \
+    emit '[Lore] 這是本次第一次修改檔案。這個專案有 docs/lore/，若這次的工作牽涉相關的規則或坑，可以先用 lore:lore-consult 讀一下。（每個 session 提醒一次，不會擋下動作）' \
       "PreToolUse"
     exit 0
     ;;
@@ -84,7 +84,7 @@ case "$MODE" in
     printf '%s' "$flat" | grep -qF 'git commit' && is_commit=1
     printf '%s' "$flat" | grep -qF 'gh pr create' && is_commit=1
     if [ "$is_commit" = "1" ]; then
-      emit '[Lore Gate] 準備 commit / 發 PR。先呼叫 lore:lore-guard，拿這次 diff 對照 docs/lore 已記錄的 business rules 跟 pitfalls，確認沒踩到已知的雷。（每次 commit/PR 都提醒，因為每次的 diff 不同，不設一次性旗標。）' \
+      emit '[Lore] 要 commit 或開 PR 了。可以先用 lore:lore-guard 拿這次的 diff 對照 docs/lore 記錄的規則。（每次 commit 都會提醒，不會擋下動作）' \
         "PreToolUse"
     fi
     exit 0
