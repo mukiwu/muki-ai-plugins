@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect human AI sessions (Claude Code + Codex) for one or more project paths.
+"""Collect human AI sessions (Claude Code + Codex + omp) for one or more project paths.
 
 Usage:
   python3 collect.py --out DIR [--since YYYY-MM-DD] [PROJECT_PATH ...]
@@ -77,6 +77,29 @@ def codex_sessions(roots, since):
             continue
         yield f, cwd, rows
 
+def omp_sessions(roots, since):
+    """Top-level omp sessions; subagent and advisor transcripts live in sub-folders and are skipped."""
+    for f in sorted(glob.glob(os.path.expanduser('~/.omp/agent/sessions/*/*.jsonl'))):
+        rows = []
+        for line in open(f, encoding='utf-8', errors='ignore'):
+            try:
+                rows.append(json.loads(line))
+            except Exception:
+                pass
+        cwd = next((x.get('cwd') for x in rows if x.get('type') == 'session'), None)
+        if not cwd or not under(cwd, roots):
+            continue
+        ts = [x['timestamp'] for x in rows if x.get('timestamp')]
+        if not ts or (since and max(ts)[:10] < since):
+            continue
+        yield f, cwd, rows
+
+def omp_skill_of_read(args):
+    """Skill name when an omp read call opens a skill, else None."""
+    path = str((args or {}).get('path', ''))
+    m = re.match(r'skill://([^/:\s]+)', path) or re.search(r'/skills/([^/]+)/SKILL\.md', path)
+    return m.group(1) if m else None
+
 def project_of(cwd, roots):
     return max((r for r in roots if under(cwd, [r])), key=len)
 
@@ -128,6 +151,10 @@ def installed_skills(roots):
     for r in roots:
         for f in sorted(glob.glob(os.path.join(r, '.claude/skills/*/SKILL.md'))):
             add(f, 'project', r)
+    claude_names = {i['name'] for i in items}
+    for f in sorted(glob.glob(os.path.expanduser('~/.agents/skills/*/SKILL.md'))):
+        if os.path.basename(os.path.dirname(f)) not in claude_names:
+            add(f, 'user', '~/.agents/skills')
     enabled = {}
     for sp in ['~/.claude/settings.json'] + [os.path.join(r, '.claude', n) for r in roots for n in ('settings.json', 'settings.local.json')]:
         enabled.update(load_json(sp).get('enabledPlugins') or {})
@@ -148,7 +175,7 @@ def installed_skills(roots):
     return items
 
 def global_usage(names):
-    """Count invocations of each skill across ALL Claude Code projects (raw text scan, no JSON parse)."""
+    """Count invocations of each skill across ALL Claude Code and omp projects (Claude: raw text scan; omp: same parser as the per-project pass)."""
     pat = re.compile(r'"skill":\s*"([^"]+)"|<command-name>/?([^<]+)</command-name>')
     tsp = re.compile(r'"timestamp":"([^"]+)"')
     cnt = collections.Counter(); last = {}; projs = collections.defaultdict(set)
@@ -175,6 +202,27 @@ def global_usage(names):
                     t = tsp.search(line)
                     if t and t.group(1) > last.get(n, ''):
                         last[n] = t.group(1)
+    for f in glob.glob(os.path.expanduser('~/.omp/agent/sessions/*/*.jsonl')):
+        proj = 'omp:' + os.path.basename(os.path.dirname(f))
+        for line in open(f, encoding='utf-8', errors='ignore'):
+            if 'skill://' not in line and 'skill-prompt' not in line and 'SKILL.md' not in line:
+                continue
+            try:
+                d = json.loads(line)
+            except Exception:
+                continue
+            found = []
+            if d.get('type') == 'custom_message' and d.get('customType') == 'skill-prompt':
+                found.append((d.get('details') or {}).get('name'))
+            m = d.get('message') or {}
+            if d.get('type') == 'message' and m.get('role') == 'assistant' and isinstance(m.get('content'), list):
+                found += [omp_skill_of_read(x.get('arguments')) for x in m['content'] if x.get('type') == 'toolCall' and x.get('name') == 'read']
+            for n in found:
+                if n in names:
+                    cnt[n] += 1; projs[n].add(proj)
+                    ts = d.get('timestamp') or ''
+                    if ts > last.get(n, ''):
+                        last[n] = ts
     return cnt, last, projs
 
 def main():
@@ -289,6 +337,52 @@ def main():
             continue
         sessions.append(s)
 
+    for f, cwd, rows in omp_sessions(roots, a.since):
+        proj = project_of(cwd, roots)
+        ts = [x['timestamp'] for x in rows if x.get('timestamp')]
+        sid = 'omp-' + os.path.basename(f)[-14:-6]
+        title = next((x.get('title') for x in reversed(rows) if x.get('type') in ('title', 'title_change') and x.get('title')), None)
+        s = {'id': sid, 'source': 'omp', 'project': proj, 'cwd': cwd, 'start': min(ts), 'end': max(ts), 'title': title,
+             'n': 0, 'images': 0, 'interrupts': 0, 'commits': 0, 'skills': [], 'agents': []}
+        for d in rows:
+            if d.get('type') == 'custom_message' and d.get('customType') == 'skill-prompt':
+                n = (d.get('details') or {}).get('name')
+                if n:
+                    skill[n] += 1; skill_via[n]['user'] += 1
+                    skill_sess[n].add(sid); skill_proj[n].add(proj); s['skills'].append(n)
+                    msgs.append({'sid': sid, 'project': proj, 'ts': d.get('timestamp'), 'kind': 'command', 'text': '/skill:' + n})
+                continue
+            if d.get('type') != 'message':
+                continue
+            m = d.get('message') or {}
+            if m.get('role') == 'user' and m.get('attribution', 'user') == 'user':
+                texts, img = texts_of(m.get('content'))
+                for tx in texts:
+                    t = tx.strip()
+                    if not t or t.startswith(NOISE) or t.startswith('/skill:'):
+                        continue
+                    s['n'] += 1; s['images'] += 1 if img else 0
+                    days[(d.get('timestamp') or '')[:10]] += 1
+                    msgs.append({'sid': sid, 'project': proj, 'ts': d.get('timestamp'), 'kind': 'text', 'text': t, 'image': bool(img)})
+            elif m.get('role') == 'assistant' and isinstance(m.get('content'), list):
+                for x in m['content']:
+                    if x.get('type') != 'toolCall':
+                        continue
+                    name = x.get('name'); args = x.get('arguments') or {}
+                    tools[name] += 1
+                    n = omp_skill_of_read(args) if name == 'read' else None
+                    if n:
+                        skill[n] += 1; skill_via[n]['model'] += 1
+                        skill_sess[n].add(sid); skill_proj[n].add(proj); s['skills'].append(n)
+                    elif name == 'task':
+                        for item in args.get('tasks') or []:
+                            t = (item or {}).get('agent') or 'task'; agents[t] += 1; s['agents'].append(t)
+                    elif name == 'bash' and re.search(r'\bgit\s+commit\b', str(args.get('command', ''))):
+                        s['commits'] += 1
+        if s['n'] == 0:
+            continue
+        sessions.append(s)
+
     sessions.sort(key=lambda x: x['start'])
     texts = [m['text'] for m in msgs if m['kind'] == 'text']
     lens = [len(t) for t in texts]
@@ -296,6 +390,7 @@ def main():
         'roots': roots, 'since': a.since,
         'counts': {'human_sessions': sum(1 for s in sessions if s['source'] == 'claude'),
                    'codex_sessions': sum(1 for s in sessions if s['source'] == 'codex'),
+                   'omp_sessions': sum(1 for s in sessions if s['source'] == 'omp'),
                    'automated_sessions': dict(automated), 'messages': len(texts),
                    'median_len': statistics.median(lens) if lens else 0,
                    'short_le_30': sum(1 for l in lens if l <= 30),
@@ -336,7 +431,7 @@ def main():
                 t = m['text'].replace('\n', ' ⏎ ')
                 w.write(f"[{i}] {t[:400] + ' …(' + str(len(t)) + ')' if len(t) > 400 else t}\n")
     c = summary['counts']
-    print(f"roots={roots}\nhuman={c['human_sessions']} codex={c['codex_sessions']} automated={c['automated_sessions']} messages={c['messages']}")
+    print(f"roots={roots}\nhuman={c['human_sessions']} codex={c['codex_sessions']} omp={c['omp_sessions']} automated={c['automated_sessions']} messages={c['messages']}")
     print('top skills:', [(s['name'], s['total']) for s in summary['skills'][:10]])
     print(f"installed skills={len(summary['installed_skills'])} unused here={len(summary['unused_here'])}")
     print('out:', a.out)

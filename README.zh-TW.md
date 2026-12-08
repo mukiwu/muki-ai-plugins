@@ -10,7 +10,7 @@
 | [review-tests](plugins/review-tests/) | 測試體檢 — 找出測試盲點，產出 self-contained 的 HTML 報告 |
 | [review-code](plugins/review-code/) | 程式碼審查 — 規範、需求、bug 三個角度平行審查，重要發現經獨立子代理投票確認 |
 | [lore](plugins/lore/) | 專案 lore — 建立、查閱、記錄、守門、維護、體檢、評測程式碼講不出來的隱性知識，並對齊團隊的通用語言 |
-| [session-review](plugins/session-review/) | AI session 回顧：把專案裡所有 Claude Code 與 Codex 對話整理成互動報告，看你怎麼跟 AI 協作、哪些流程值得做成 skill |
+| [session-review](plugins/session-review/) | AI session 回顧：把專案裡所有 Claude Code、Codex 與 omp 對話整理成互動報告，看你怎麼跟 AI 協作、哪些流程值得做成 skill |
 | [jev-search](https://github.com/mukiwu/jev-search-mcp) | Jev 網頁搜尋：內建 WebSearch 改由 Jev 回答並排序，Jev 答不出來自動退回內建 |
 | [hyday-pet](plugins/hyday-pet/) | 電子雞：在提示框上方養一隻寵物，Claude 做什麼工作決定牠變成什麼物種，報錯會生病，還有小遊戲和商店 |
 | [world-news](plugins/world-news/) | 新聞大事：在背景讀 Google 新聞台灣版裡你選的分類，把最新的標題釘在提示框下方 |
@@ -90,7 +90,7 @@ npx skills add mukiwu/muki-ai-plugins
 
 ### session-review
 
-把一個或多個專案裡所有的 AI 對話（Claude Code 與 Codex）翻過一遍，整理成一份可互動的 HTML 報告
+把一個或多個專案裡所有的 AI 對話（Claude Code、Codex 與 omp）翻過一遍，整理成一份可互動的 HTML 報告
 
 - `/session-review [路徑 ...]`，沒寫路徑就用目前專案，寫多個會合併成一份
 - skill 排行分成你自己打的和 AI 自己叫的，工作流程畫成圖，開發與除錯時的溝通方式都附原話

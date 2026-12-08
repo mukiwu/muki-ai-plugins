@@ -1,6 +1,6 @@
 ---
 name: session-review
-description: 回顧一個或多個專案的所有 AI session（Claude Code 加 Codex），產出可互動的 HTML 報告，內容包含 skill 使用排行圖、收斂後的工作流程圖、使用者在功能開發與除錯時怎麼跟 AI 溝通、可做成客製 skill 的重複流程、每個建議該放 user 或 project scope，以及建議移除哪些用不到的 skill，使用者說 /session-review、分析這個專案的 ai session、回顧我怎麼用 AI、找出可以做成 skill 的流程時使用
+description: 回顧一個或多個專案的所有 AI session（Claude Code、Codex 與 omp），產出可互動的 HTML 報告，內容包含 skill 使用排行圖、收斂後的工作流程圖、使用者在功能開發與除錯時怎麼跟 AI 溝通、可做成客製 skill 的重複流程、每個建議該放 user 或 project scope，以及建議移除哪些用不到的 skill，使用者說 /session-review、分析這個專案的 ai session、回顧我怎麼用 AI、找出可以做成 skill 的流程時使用
 argument-hint: "[專案路徑 ...] [--since YYYY-MM-DD] [--no-global]"
 ---
 
@@ -167,4 +167,4 @@ python3 <這個 skill 的目錄>/scripts/check_layout.py <報告.html> --shots <
 
 - 附上 artifact 連結（有的話）與本機檔案路徑
 - 用幾行講四到五個重點發現
-- 說明資料範圍：幾個 session 納入、幾個自動化 session 排除、是否含 Codex
+- 說明資料範圍：幾個 session 納入、幾個自動化 session 排除、是否含 Codex 與 omp

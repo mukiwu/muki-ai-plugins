@@ -32,7 +32,7 @@
     },
     {
       "name": "session-review",
-      "description": "Review every AI session (Claude Code + Codex) of one or more projects and get an interactive HTML report: skill ranking, your real workflow as diagrams, how you talk to AI when building and debugging, and repeated routines worth turning into custom skills with a user/project scope call.",
+      "description": "Review every AI session (Claude Code, Codex, and omp) of one or more projects and get an interactive HTML report: skill ranking, your real workflow as diagrams, how you talk to AI when building and debugging, and repeated routines worth turning into custom skills with a user/project scope call.",
       "source": "./plugins/session-review",
       "category": "productivity"
     },

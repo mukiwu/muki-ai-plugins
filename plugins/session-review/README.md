@@ -2,7 +2,7 @@
 
 [繁體中文版](README.zh-TW.md)
 
-A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plugin that reads every AI session you had in a project — Claude Code and Codex — and turns it into one interactive HTML report about *how you actually work with AI*.
+A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plugin that reads every AI session you had in a project — Claude Code, Codex, and omp — and turns it into one interactive HTML report about *how you actually work with AI*.
 
 ## Install
 
@@ -46,7 +46,7 @@ With no path it uses the git root of the current directory (or the directory its
 
 ## How It Works
 
-1. `scripts/collect.py` scans `~/.claude/projects` and `~/.codex/sessions`, keeps sessions whose working directory is inside the given project(s), drops automated SDK runs (for example per-commit security reviews), and de-duplicates messages replayed by rewinds.
+1. `scripts/collect.py` scans `~/.claude/projects`, `~/.codex/sessions`, and `~/.omp/agent/sessions` (main sessions only, not subagents or the advisor), keeps sessions whose working directory is inside the given project(s), drops automated SDK runs (for example per-commit security reviews), and de-duplicates messages replayed by rewinds.
 2. Claude reads every remaining message (fanning out to subagents when the transcript is large) and extracts patterns and quotes.
 3. For removal suggestions it inventories every installed skill (user, project, and plugin), counts uses here and across all your projects, skips internal skills and ones other skills depend on, and searches your messages for related needs before recommending anything. It never deletes.
 4. The report is written as a single HTML file and published as an artifact when the Artifact tool is available; otherwise it opens locally.

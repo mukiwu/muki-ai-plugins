@@ -12,7 +12,7 @@ A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plugin marketpla
 | [review-tests](plugins/review-tests/) | Test review doctor — diagnose a test file for blind spots, output a self-contained HTML report |
 | [review-code](plugins/review-code/) | Code review — standards, spec, and bugs in parallel sub-agents, important findings confirmed by independent votes |
 | [lore](plugins/lore/) | Project lore — scaffold, consult, capture, guard, maintain, health-check, eval, and language-align the implicit knowledge your codebase can't show |
-| [session-review](plugins/session-review/) | AI session review — turn every Claude Code and Codex session of a project into an interactive report on how you work with AI, and which routines to make into skills |
+| [session-review](plugins/session-review/) | AI session review — turn every Claude Code, Codex, and omp session of a project into an interactive report on how you work with AI, and which routines to make into skills |
 | [jev-search](https://github.com/mukiwu/jev-search-mcp) | Web search through Jev Search: answers the built-in WebSearch with Jev-ranked results and falls back to the built-in tool when Jev cannot answer |
 | [hyday-pet](plugins/hyday-pet/) | Virtual pet above your prompt: the work Claude does decides its species, tool errors make it sick, plus mini games and a shop |
 | [world-news](plugins/world-news/) | News under your prompt: reads the Taiwan edition of Google News for the categories you pick in the background and pins the top headline |
@@ -92,7 +92,7 @@ Scaffold, consult, capture, guard, maintain, health-check, and language-align pr
 
 ### session-review
 
-Reads every AI session you had in one or more projects (Claude Code and Codex) and turns it into one interactive HTML report.
+Reads every AI session you had in one or more projects (Claude Code, Codex, and omp) and turns it into one interactive HTML report.
 
 - `/session-review [path ...]` — defaults to the current project; several paths are merged into one report
 - Skill ranking split by who invoked it (you vs. the model), your real workflow drawn as diagrams, and verbatim quotes on how you build and debug with AI

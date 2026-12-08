@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-給 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 的 plugin，把你在一個專案裡所有的 AI 對話（Claude Code 和 Codex）翻過一遍，整理成一份可互動的 HTML 報告，看你實際上是怎麼跟 AI 一起工作的
+給 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 的 plugin，把你在一個專案裡所有的 AI 對話（Claude Code、Codex 與 omp）翻過一遍，整理成一份可互動的 HTML 報告，看你實際上是怎麼跟 AI 一起工作的
 
 ## 安裝
 
@@ -46,7 +46,7 @@ npx skills add mukiwu/muki-ai-plugins
 
 ## 運作方式
 
-1. `scripts/collect.py` 掃 `~/.claude/projects` 和 `~/.codex/sessions`，只留工作目錄在指定專案底下的 session，排除 SDK 自動執行的對話（例如每次 commit 後的安全審查），並去掉回溯造成的重複訊息
+1. `scripts/collect.py` 掃 `~/.claude/projects`、`~/.codex/sessions` 與 `~/.omp/agent/sessions`（omp 只算主 session，不含子代理與顧問），只留工作目錄在指定專案底下的 session，排除 SDK 自動執行的對話（例如每次 commit 後的安全審查），並去掉回溯造成的重複訊息
 2. Claude 讀完所有訊息（量大時分批交給子代理），歸納模式並挑出原話
 3. 移除建議會先盤點所有已安裝的 skill（user、專案、plugin），算這段期間和所有專案的使用次數，排除內部用與被其他 skill 依賴的，再搜你的訊息有沒有相關需求，只給建議不會刪東西
 4. 報告寫成單一 HTML 檔，有 Artifact 工具就發布成 artifact，沒有就在本機打開
