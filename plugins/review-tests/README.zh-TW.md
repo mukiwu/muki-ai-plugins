@@ -33,9 +33,9 @@ review-tests src/utils/foo.spec.ts
 
 | 維度 | 看的東西 |
 |------|---------|
-| **斷言有效性** | 無意義斷言、只為覆蓋率而存在的測試、只用 `toBeDefined()` 帶過、註解算出了精確值卻只斷言 `> 0`、`toThrow()` 沒驗型別或訊息、大到沒人看的 snapshot |
+| **斷言有效性** | 無意義斷言、只為覆蓋率而存在的測試、只用 `toBeDefined()` 帶過、註解算出了精確值卻只斷言 `> 0`、`toThrow()` 沒驗型別或訊息、大到沒人看的 snapshot、從實作重抄常數再拿來比對、用 `readFile` 讀原始碼比對文字 |
 | **行為盲點** | 缺少 happy path／edge case／error handling／null 處理、沒測到的分支、覆蓋不全的參數組合 |
-| **Mock 健康度** | 過度 mock 把真實路徑都遮掉、mock 資料不符 TypeScript interface、驗 spy 呼叫次數這種貼實作的斷言 |
+| **Mock 健康度** | 過度 mock 把真實路徑都遮掉、mock 到不可能失敗（被測邏輯本身被 mock，或 mock 直接回傳斷言要的值）、mock 資料不符 TypeScript interface、驗 spy 呼叫次數這種貼實作的斷言 |
 | **測試結構** | AAA（Arrange-Act-Assert）、測試描述是否清楚、副作用是否清理、測試間隔離（共用狀態有沒有重設） |
 | **非決定性與 async** | 假綠燈殺手：漏 `await` 的斷言（永遠 pass）、沒 return 的 promise、fake timers 沒還原、依賴 `Date.now()`／亂數／時區、真的打網路 |
 

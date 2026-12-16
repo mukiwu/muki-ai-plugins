@@ -35,9 +35,9 @@ You can also just ask in natural language: *"review the tests for foo"*. It anal
 
 | Dimension | What it looks for |
 |-----------|-------------------|
-| **Assertion validity** | Meaningless assertions, coverage-only tests, weak `toBeDefined()` checks, comments that compute an exact value but only assert `> 0`, `toThrow()` without type/message, giant snapshots nobody reviews |
+| **Assertion validity** | Meaningless assertions, coverage-only tests, weak `toBeDefined()` checks, comments that compute an exact value but only assert `> 0`, `toThrow()` without type/message, giant snapshots nobody reviews, constants copied from the implementation and compared against themselves, tests that `readFile` the source and match its text |
 | **Behavior gaps** | Missing happy path / edge cases / error handling / null handling, untested branches, uncovered parameter combinations |
-| **Mock health** | Over-mocking that hides the real code path, mock data that doesn't match the TypeScript interface, spy-call-count assertions coupled to implementation |
+| **Mock health** | Over-mocking that hides the real code path, mocks that make the test impossible to fail (the logic under test is itself mocked, or the mock returns exactly what the assertion expects), mock data that doesn't match the TypeScript interface, spy-call-count assertions coupled to implementation |
 | **Structure** | AAA (Arrange-Act-Assert), clear test descriptions, side-effect cleanup, test isolation (shared mutable state reset between tests) |
 | **Determinism & async** | The false-green killers: assertions missing `await` (they always pass), unreturned promises, unrestored fake timers, `Date.now()` / randomness / timezone dependence, tests hitting real networks |
 
